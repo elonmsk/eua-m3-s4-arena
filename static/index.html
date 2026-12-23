@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Agent Arena</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><rect width='16' height='16' rx='4' fill='%234f46e5'/></svg>">
+  <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+  <header>
+    <div class="brand"><span class="logo">A</span><strong>Agent Arena</strong><span class="tagline">Can a small model be an agent?</span></div>
+    <nav id="tabs">
+      <button data-tab="playground" class="active">Playground</button>
+      <button data-tab="compare">Compare A/B</button>
+      <button data-tab="history">History</button>
+      <button data-tab="leaderboard">Leaderboard</button>
+    </nav>
+  </header>
+
+  <main id="playground" class="tab active">
+    <aside class="panel config" id="configPanel">
+      <section>
+        <h3>Model</h3>
+        <select id="provider" aria-label="Provider">
+          <option value="lmstudio">LM Studio</option>
+          <option value="ollama">Ollama</option>
+          <option value="demo">Demo (No LLM required)</option>
+        </select>
+        <div id="llmPill" class="pill wait"><i></i><span>Checking...</span></div>
+        <select id="model" aria-label="Model"></select>
+        <p class="hint" id="llmHint"></p>
+      </section>
+      <section>
+        <h3>Environment</h3>
+        <select id="environment" aria-label="Environment"></select>
+        <select id="scenario" aria-label="Scenario"></select>
+        <label class="field">Tool level</label>
+        <div class="segmented" id="levels">
+          <button data-level="V1" class="active">V1</button><button data-level="V2">V2</button><button data-level="V3">V3</button>
+        </div>
+        <p class="hint tools" id="toolList"></p>
+        <label class="field" for="memory">Memory</label>
+        <select id="memory"></select>
+      </section>
+      <section>
+        <h3>Python guardrails</h3>
+        <div id="guardrails"></div>
+      </section>
+      <section>
+        <h3>System prompt &amp; rules</h3>
+        <textarea id="prompt" rows="6" spellcheck="false"></textarea>
+        <button class="link" id="restorePrompt">Restore default prompt</button>
+      </section>
+      <section>
+        <h3>Run settings</h3>
+        <div class="row">
+          <label>Temperature<input id="temperature" type="number" min="0" max="2" step="0.1" value="0.2"></label>
+          <label>Max steps<input id="maxSteps" type="number" min="1" max="400" value="40"></label>
+          <label>Max tokens<input id="maxTokens" type="number" min="16" max="8192" step="16" value="512"></label>
+        </div>
+        <label class="field" for="team">Team / run name</label>
+        <input id="team" type="text" maxlength="60" placeholder="e.g. Team Ararat">
+      </section>
+    </aside>
+
+    <section class="panel stage">
+      <div class="stage-head">
+        <div><h2 id="stageTitle">Warehouse Robot</h2><p id="stageGoal"></p></div>
+        <span class="badge" id="runState">Ready</span>
+      </div>
+      <div id="notice" class="notice" hidden></div>
+      <div id="viz"></div>
+    </section>
+
+    <aside class="panel log">
+      <div class="log-head"><h3>Execution log</h3><span class="hint">Click a step to inspect it</span></div>
+      <ol id="logList"></ol>
+      <div class="detail">
+        <div class="subtabs" id="subtabs">
+          <button data-sub="prompt">Prompt</button>
+          <button data-sub="call" class="active">Tool Call</button>
+          <button data-sub="result">Result / Guardrail</button>
+          <button data-sub="tokens">Tokens</button>
+        </div>
+        <div id="detailBody" class="detail-body"></div>
+      </div>
+    </aside>
+
+    <footer class="controls">
+      <div class="buttons">
+        <button id="runBtn" class="primary">&#9654; Run</button>
+        <button id="stepBtn">Step</button>
+        <button id="pauseBtn" disabled>Pause</button>
+        <button id="resetBtn">Reset</button>
+        <button id="exportBtn" disabled>Export JSON</button>
+      </div>
+      <div class="counters">
+        <div><span>Score</span><b id="cScore">&ndash;</b></div>
+        <div><span>Mission</span><b id="cMission">&ndash;</b></div>
+        <div><span>Efficiency</span><b id="cEff">&ndash;</b></div>
+        <div><span>Reliability</span><b id="cRel">&ndash;</b></div>
+        <div><span>Steps</span><b id="cSteps">0</b></div>
+        <div><span>Tokens</span><b id="cTokens">0</b></div>
+        <div><span>Errors</span><b id="cErrors">0</b></div>
+      </div>
+    </footer>
+  </main>
+
+  <main id="compare" class="tab page">
+    <div class="page-head">
+      <h2>Compare two runs</h2>
+      <p>Same environment and scenario = same world, so the difference comes from your engineering.</p>
+    </div>
+    <div class="pickers">
+      <label><span class="chip a">A</span><select id="runA"></select></label>
+      <label><span class="chip b">B</span><select id="runB"></select></label>
+    </div>
+    <div id="compareBody" class="empty">Run at least two simulations, then pick them here.</div>
+  </main>
+
+  <main id="history" class="tab page">
+    <div class="page-head"><h2>History</h2><p>Every finished run is saved as a JSON file in the <code>runs/</code> folder.</p></div>
+    <div class="filters">
+      <label>Environment<select id="fEnv"><option value="">All</option></select></label>
+      <label>Model<select id="fModel"><option value="">All</option></select></label>
+      <label>Tool level<select id="fLevel"><option value="">All</option><option>V1</option><option>V2</option><option>V3</option></select></label>
+      <label>Min. score<input id="fScore" type="number" min="0" max="100" value="0"></label>
+    </div>
+    <div class="table-wrap"><table id="historyTable"></table></div>
+  </main>
+
+  <main id="leaderboard" class="tab page">
+    <div class="page-head"><h2>Small Model Challenge</h2><p>Ranked by total score: Mission 50 + Efficiency 30 + Reliability 20. Hardware speed is not counted.</p></div>
+    <div class="board-tools">
+      <div id="dropZone" tabindex="0"><strong>Drop run files here</strong><span>Exported <code>.json</code> files, several at once (or click to browse)</span></div>
+      <input id="fileInput" type="file" accept=".json,application/json" multiple hidden>
+      <div class="board-side">
+        <label>Challenge<select id="challenge"></select></label>
+        <div class="row">
+          <button id="loadLocal" class="primary">Load local runs</button>
+          <button id="clearBoard">Clear</button>
+        </div>
+      </div>
+    </div>
+    <p class="hint" id="boardMsg"></p>
+    <div class="table-wrap"><table id="boardTable"></table></div>
+  </main>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
