@@ -2,6 +2,8 @@
 
 EUA · AI course · Module 3, Session 4
 
+**Student manual:** [MANUAL.md](MANUAL.md) · [Session 4 - Complete Setup & Lab Manual.pdf](Session%204%20-%20Complete%20Setup%20%26%20Lab%20Manual.pdf)
+
 A small local application where a language model acts in two simulated worlds. You are the engineer: you choose
 its tools, its memory and its rules, then you measure what changes.
 
